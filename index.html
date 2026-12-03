@@ -13,7 +13,7 @@
     #status { font-weight: bold; margin-bottom: 20px; color: #16a34a; }
 
     .video-container { width: 100%; max-width: 600px; background: #000; border: 4px solid var(--purple-dark); border-radius: 12px; overflow: hidden; position: relative; aspect-ratio: 4/3; margin-bottom: 20px; }
-    #videoFeed { width: 100%; height: 100%; object-fit: cover; display: none; }
+    #videoFeed { width: 100%; height: 100%; object-fit: contain; display: none; }
     #videoPlaceholder { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 1.2rem; text-align: center; padding: 20px; }
 
     .controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; max-width: 600px; }
@@ -22,7 +22,9 @@
     #camBtn { background-color: #3b82f6; }
     #openBtn { background-color: #22c55e; }
     #closeBtn { background-color: #ef4444; }
-    button:disabled { background-color: #cbd5e1; color: #64748b; cursor: not-allowed; }
+    
+    /* Fix cursor and opacity for disabled buttons */
+    button:disabled { background-color: #cbd5e1 !important; color: #64748b !important; cursor: default !important; }
 
     #countdown { font-size: 1.5rem; font-weight: bold; color: #ef4444; margin-top: 15px; display: none; }
     
@@ -99,14 +101,19 @@
         // Play ring sound and show alert
         doorbellSound.play().catch(e => console.log("Audio play blocked by browser. Click the screen first."));
         doorbellModal.style.display = 'flex';
+        
+        // Automatically turn on the camera when the doorbell rings!
+        if (!isCameraOn) camBtn.click();
       }
       
       if (msg.type === 'relay_status') {
         if (msg.status === 'open') {
+          // Door is Unlocked
           openBtn.disabled = true;
           closeBtn.disabled = false;
           startCountdown(60);
         } else {
+          // Door is Locked
           openBtn.disabled = false;
           closeBtn.disabled = true;
           stopCountdown();
@@ -143,8 +150,6 @@
       doorbellModal.style.display = 'none';
       doorbellSound.pause();
       doorbellSound.currentTime = 0;
-      // Auto turn on camera when they click View
-      if (!isCameraOn) camBtn.click();
     }
 
     // Countdown Timer
