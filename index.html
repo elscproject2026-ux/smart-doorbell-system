@@ -23,12 +23,10 @@
     #openBtn { background-color: #22c55e; }
     #closeBtn { background-color: #ef4444; }
     
-    /* Fix cursor and opacity for disabled buttons */
     button:disabled { background-color: #cbd5e1 !important; color: #64748b !important; cursor: default !important; }
 
     #countdown { font-size: 1.5rem; font-weight: bold; color: #ef4444; margin-top: 15px; display: none; }
     
-    /* Modal for Doorbell */
     #doorbellModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(88,28,135,0.9); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; color: white; }
     #doorbellModal h2 { font-size: 3rem; animation: pulse 1s infinite; margin-bottom: 20px; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
@@ -46,7 +44,8 @@
 
   <div class="controls">
     <button id="camBtn">Turn Camera ON</button>
-    <button id="openBtn" disabled>🔓 Unlock Door</button>
+    <!-- Removed the 'disabled' attribute so you can click it immediately -->
+    <button id="openBtn">🔓 Unlock Door</button>
     <button id="closeBtn" disabled>🔒 Lock Door</button>
   </div>
 
@@ -84,7 +83,6 @@
     };
 
     ws.onmessage = (event) => {
-      // 1. Handle Video Frame
       if (event.data instanceof ArrayBuffer) {
         if (isCameraOn) {
           videoFeed.src = URL.createObjectURL(new Blob([event.data], { type: 'image/jpeg' }));
@@ -94,26 +92,20 @@
         return;
       }
 
-      // 2. Handle JSON Messages
       const msg = JSON.parse(event.data);
       
       if (msg.type === 'doorbell') {
-        // Play ring sound and show alert
-        doorbellSound.play().catch(e => console.log("Audio play blocked by browser. Click the screen first."));
+        doorbellSound.play().catch(e => console.log("Audio blocked."));
         doorbellModal.style.display = 'flex';
-        
-        // Automatically turn on the camera when the doorbell rings!
         if (!isCameraOn) camBtn.click();
       }
       
       if (msg.type === 'relay_status') {
         if (msg.status === 'open') {
-          // Door is Unlocked
           openBtn.disabled = true;
           closeBtn.disabled = false;
           startCountdown(60);
         } else {
-          // Door is Locked
           openBtn.disabled = false;
           closeBtn.disabled = true;
           stopCountdown();
@@ -121,7 +113,6 @@
       }
     };
 
-    // Camera Toggle
     camBtn.onclick = () => {
       isCameraOn = !isCameraOn;
       if (isCameraOn) {
@@ -137,12 +128,16 @@
       }
     };
 
-    // Door Lock Controls
     openBtn.onclick = () => {
+      // Instantly disable the button so you don't double-click
+      openBtn.disabled = true; 
+      closeBtn.disabled = false;
       ws.send(JSON.stringify({ type: 'relay_control', state: 'open' }));
     };
 
     closeBtn.onclick = () => {
+      closeBtn.disabled = true;
+      openBtn.disabled = false;
       ws.send(JSON.stringify({ type: 'relay_control', state: 'close' }));
     };
 
@@ -152,21 +147,18 @@
       doorbellSound.currentTime = 0;
     }
 
-    // Countdown Timer
     let timeLeft = 60;
     function startCountdown(seconds) {
       timeLeft = seconds;
       countdownDisplay.style.display = 'block';
       countdownDisplay.innerText = `Auto-locking in: ${timeLeft}s`;
-      openBtn.disabled = true;
-      closeBtn.disabled = false;
 
       clearInterval(lockTimer);
       lockTimer = setInterval(() => {
         timeLeft--;
         countdownDisplay.innerText = `Auto-locking in: ${timeLeft}s`;
         if (timeLeft <= 0) {
-          closeBtn.click(); // Auto lock
+          closeBtn.click(); 
         }
       }, 1000);
     }
