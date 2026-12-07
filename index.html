@@ -3,60 +3,184 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Smart Doorbell Dashboard</title>
+  <title>Smart Doorbell Sensor</title>
   <style>
-    :root { --bg-cream: #fef3c7; --purple-dark: #581c87; --purple-light: #a855f7; }
+    :root { 
+      --bg-lemon: #fef08a;      /* Lemon Yellow Background */
+      --purple-dark: #581c87;   /* Text Color */
+      --green: #22c55e;         /* Unlock Button */
+      --red: #ef4444;           /* Lock Button */
+      --blue: #3b82f6;          /* Camera Button */
+      --yellow: #eab308;        /* Flash Button */
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg-cream); color: var(--purple-dark); height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
     
-    h1 { text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
-    #status { font-weight: bold; margin-bottom: 20px; color: #16a34a; }
-
-    .video-container { width: 100%; max-width: 600px; background: #000; border: 4px solid var(--purple-dark); border-radius: 12px; overflow: hidden; position: relative; aspect-ratio: 4/3; margin-bottom: 20px; }
-    #videoFeed { width: 100%; height: 100%; object-fit: contain; display: none; }
-    #videoPlaceholder { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 1.2rem; text-align: center; padding: 20px; }
-
-    .controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; max-width: 600px; }
-    button { padding: 15px 25px; font-size: 1.1rem; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; color: white; text-transform: uppercase; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, sans-serif; 
+      background-color: var(--bg-lemon); 
+      color: var(--purple-dark); 
+      min-height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      padding: 15px; 
+    }
     
-    #camBtn { background-color: #3b82f6; }
-    #openBtn { background-color: #22c55e; }
-    #closeBtn { background-color: #ef4444; }
+    h1 { 
+      text-transform: uppercase; 
+      letter-spacing: 2px; 
+      margin-bottom: 10px; 
+      font-size: 1.8rem;
+      text-align: center;
+    }
+    
+    #status { 
+      font-weight: bold; 
+      margin-bottom: 15px; 
+      color: #16a34a; 
+    }
+
+    /* LARGE CAMERA SCREEN */
+    .video-container { 
+      width: 100%; 
+      max-width: 800px; /* Very large */
+      background: #000; 
+      border: 5px solid var(--purple-dark); 
+      border-radius: 12px; 
+      overflow: hidden; 
+      position: relative; 
+      aspect-ratio: 4/3; /* Maintains perfect camera shape */
+      margin-bottom: 20px; 
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    
+    #videoFeed { 
+      width: 100%; 
+      height: 100%; 
+      object-fit: contain; 
+      display: none; 
+    }
+    
+    #videoPlaceholder { 
+      position: absolute; 
+      top: 0; left: 0; 
+      width: 100%; height: 100%; 
+      display: flex; 
+      flex-direction: column;
+      justify-content: center; 
+      align-items: center; 
+      color: #fff; 
+      font-size: 1.2rem; 
+      text-align: center; 
+      padding: 20px; 
+    }
+
+    /* CONTROLS */
+    .controls { 
+      display: flex; 
+      gap: 10px; 
+      flex-wrap: wrap; 
+      justify-content: center; 
+      max-width: 800px; 
+      width: 100%;
+    }
+    
+    button { 
+      padding: 15px 20px; 
+      font-size: 1rem; 
+      font-weight: bold; 
+      border: none; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      transition: 0.2s; 
+      color: white; 
+      text-transform: uppercase; 
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 140px;
+    }
+    
+    #camBtn { background-color: var(--blue); }
+    #flashBtn { background-color: var(--yellow); color: #000; }
+    #openBtn { background-color: var(--green); }
+    #closeBtn { background-color: var(--red); }
     
     button:disabled { background-color: #cbd5e1 !important; color: #64748b !important; cursor: default !important; }
 
-    #countdown { font-size: 1.5rem; font-weight: bold; color: #ef4444; margin-top: 15px; display: none; }
+    #countdown { 
+      font-size: 1.5rem; 
+      font-weight: bold; 
+      color: var(--red); 
+      margin-top: 20px; 
+      display: none; 
+      background: rgba(255,255,255,0.8);
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
     
-    #doorbellModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(88,28,135,0.9); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; color: white; }
-    #doorbellModal h2 { font-size: 3rem; animation: pulse 1s infinite; margin-bottom: 20px; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    /* DOORBELL RING MODAL */
+    #doorbellModal { 
+      display: none; 
+      position: fixed; 
+      top: 0; left: 0; 
+      width: 100%; height: 100%; 
+      background: rgba(88,28,135,0.95); 
+      z-index: 1000; 
+      flex-direction: column; 
+      justify-content: center; 
+      align-items: center; 
+      color: white; 
+    }
+    
+    #doorbellModal h2 { 
+      font-size: 3rem; 
+      animation: pulse 1s infinite; 
+      margin-bottom: 20px; 
+      text-align: center;
+    }
+    
+    @keyframes pulse { 
+      0% { transform: scale(1); } 
+      50% { transform: scale(1.1); } 
+      100% { transform: scale(1); } 
+    }
   </style>
 </head>
 <body>
 
-  <h1>Smart Doorbell</h1>
+  <h1>Smart Doorbell Sensor</h1>
   <div id="status">Connecting to server...</div>
 
+  <!-- Large Camera View -->
   <div class="video-container">
     <img id="videoFeed" alt="Camera Feed" />
-    <div id="videoPlaceholder">📷 Camera is OFF<br>Click "Turn Camera ON" to view.</div>
+    <div id="videoPlaceholder">
+      <span>📷 Camera is OFF</span>
+      <span style="font-size: 0.9rem; margin-top: 10px; color: #aaa;">Click "Turn Camera ON" to view.</span>
+    </div>
   </div>
 
+  <!-- Buttons -->
   <div class="controls">
     <button id="camBtn">Turn Camera ON</button>
-    <!-- Removed the 'disabled' attribute so you can click it immediately -->
+    <button id="flashBtn">💡 Flash OFF</button>
     <button id="openBtn">🔓 Unlock Door</button>
     <button id="closeBtn" disabled>🔒 Lock Door</button>
   </div>
 
   <div id="countdown">Auto-locking in: 60s</div>
 
+  <!-- Ringing Popup -->
   <div id="doorbellModal">
     <h2>🔔 DOORBELL RINGING!</h2>
     <p>Someone is at your door.</p>
-    <button onclick="dismissDoorbell()" style="margin-top: 20px; background: white; color: var(--purple-dark);">View Camera</button>
+    <button onclick="dismissDoorbell()" style="margin-top: 20px; background: white; color: var(--purple-dark); flex: none; padding: 15px 40px;">View Camera</button>
   </div>
 
+  <!-- Ringtone / Bell Sound -->
   <audio id="doorbellSound" src="https://actions.google.com/sounds/v1/alarms/ding_dong.ogg" preload="auto"></audio>
 
   <script>
@@ -68,6 +192,7 @@
     const videoPlaceholder = document.getElementById('videoPlaceholder');
     const statusText = document.getElementById('status');
     const camBtn = document.getElementById('camBtn');
+    const flashBtn = document.getElementById('flashBtn');
     const openBtn = document.getElementById('openBtn');
     const closeBtn = document.getElementById('closeBtn');
     const countdownDisplay = document.getElementById('countdown');
@@ -75,6 +200,7 @@
     const doorbellSound = document.getElementById('doorbellSound');
 
     let isCameraOn = false;
+    let isFlashOn = false;
     let lockTimer = null;
 
     ws.onopen = () => {
@@ -95,7 +221,8 @@
       const msg = JSON.parse(event.data);
       
       if (msg.type === 'doorbell') {
-        doorbellSound.play().catch(e => console.log("Audio blocked."));
+        // Play Ringtone
+        doorbellSound.play().catch(e => console.log("Audio play blocked. Click screen."));
         doorbellModal.style.display = 'flex';
         if (!isCameraOn) camBtn.click();
       }
@@ -113,6 +240,7 @@
       }
     };
 
+    // Camera Toggle
     camBtn.onclick = () => {
       isCameraOn = !isCameraOn;
       if (isCameraOn) {
@@ -121,15 +249,29 @@
         ws.send(JSON.stringify({ type: 'camera_control', state: 'on' }));
       } else {
         camBtn.innerText = "Turn Camera ON";
-        camBtn.style.backgroundColor = "#3b82f6";
+        camBtn.style.backgroundColor = "var(--blue)";
         videoFeed.style.display = 'none';
         videoPlaceholder.style.display = 'flex';
         ws.send(JSON.stringify({ type: 'camera_control', state: 'off' }));
       }
     };
 
+    // Flashlight Toggle
+    flashBtn.onclick = () => {
+      isFlashOn = !isFlashOn;
+      if (isFlashOn) {
+        flashBtn.innerText = "💡 Flash ON";
+        flashBtn.style.backgroundColor = "#fef08a"; 
+        ws.send(JSON.stringify({ type: 'flash_control', state: 'on' }));
+      } else {
+        flashBtn.innerText = "💡 Flash OFF";
+        flashBtn.style.backgroundColor = "var(--yellow)";
+        ws.send(JSON.stringify({ type: 'flash_control', state: 'off' }));
+      }
+    };
+
+    // Door Lock Controls
     openBtn.onclick = () => {
-      // Instantly disable the button so you don't double-click
       openBtn.disabled = true; 
       closeBtn.disabled = false;
       ws.send(JSON.stringify({ type: 'relay_control', state: 'open' }));
@@ -147,6 +289,7 @@
       doorbellSound.currentTime = 0;
     }
 
+    // Countdown Timer
     let timeLeft = 60;
     function startCountdown(seconds) {
       timeLeft = seconds;
